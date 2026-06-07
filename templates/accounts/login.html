@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Giriş{% endblock %}
+{% block content %}
+<section class="login-scene">
+  <div class="floating-health-icons" aria-hidden="true">
+    <span>💧</span>
+    <span>♡</span>
+    <span>☘</span>
+    <span>⚕</span>
+  </div>
+  <div class="login-brand-panel">
+    <p class="eyebrow">Kalori Yönetimi</p>
+    <h1>Sağlıklı rutininize hoş geldiniz</h1>
+    <p class="muted">Kalori, su, öğün ve günlük görevlerinizi tek yerden takip edin.</p>
+  </div>
+  <section class="auth-card login-card glass">
+    <div class="login-logo">K</div>
+    <div>
+      <p class="eyebrow">Güvenli Giriş</p>
+      <h2>Hesabınıza giriş yapın</h2>
+    </div>
+    <form method="post" class="form-grid">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button class="btn-neon login-button" type="submit">Giriş Yap</button>
+      <div class="auth-links">
+        <a href="{% url 'register' %}">Hesabın yok mu? Kayıt ol</a>
+        <a href="{% url 'password_reset' %}">Şifremi unuttum</a>
+      </div>
+    </form>
+  </section>
+</section>
+{% endblock %}

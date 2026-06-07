@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block page_title %}Kullanıcı Yönetimi{% endblock %}
+{% block content %}
+<section class="glass panel">
+  <form method="get" class="filter-row">
+    <input type="search" name="q" value="{{ search_query }}" placeholder="Kullanıcı adı, ad soyad veya e-posta ara">
+    <button class="btn-neon">Ara</button>
+    <a class="btn-ghost" href="{% url 'admin_users' %}">Temizle</a>
+  </form>
+  <div class="table-responsive">
+    <table class="table table-dark table-hover align-middle">
+      <thead>
+        <tr>
+          <th>Kullanıcı Adı</th>
+          <th>Ad Soyad</th>
+          <th>E-posta</th>
+          <th>Kayıt Tarihi</th>
+          <th>Son Giriş</th>
+          <th>Rol</th>
+          <th>Durum</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td>{{ u.username }}</td>
+            <td>{% if u.profile %}{{ u.profile.full_name }}{% else %}{{ u.first_name }} {{ u.last_name }}{% endif %}</td>
+            <td>{{ u.email }}</td>
+            <td>{{ u.date_joined|date:"d.m.Y H:i" }}</td>
+            <td>{% if u.last_login %}{{ u.last_login|date:"d.m.Y H:i" }}{% else %}-{% endif %}</td>
+            <td>
+              {% if u.is_superuser %}<span class="role-pill super">Super Admin</span>
+              {% elif u.is_staff %}<span class="role-pill staff">Admin</span>
+              {% else %}<span class="role-pill user">Kullanıcı</span>{% endif %}
+            </td>
+            <td>{% if u.is_active %}Aktif{% else %}Pasif{% endif %}</td>
+            <td><a href="{% url 'admin_user_update' u.pk %}">Detay</a> <a href="{% url 'admin_user_delete' u.pk %}">Sil</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8">Kullanıcı bulunamadı.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

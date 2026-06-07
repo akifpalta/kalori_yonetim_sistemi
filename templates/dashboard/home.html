@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block page_title %}Ana Panel{% endblock %}
+{% block content %}
+<section class="metric-grid">
+  <div class="metric glass"><span>Günlük Hedef</span><strong data-count="{{ goal.calorie_goal|floatformat:0 }}">0</strong><small>kcal</small></div>
+  <div class="metric glass"><span>Alınan Kalori</span><strong data-count="{{ totals.calories|floatformat:0 }}">0</strong><small>kcal</small></div>
+  <div class="metric glass"><span>Kalan Kalori</span><strong data-count="{{ remaining_calories|floatformat:0 }}">0</strong><small>kcal</small></div>
+  <div class="metric glass"><span>Protein</span><strong data-count="{{ totals.protein|floatformat:0 }}">0</strong><small>/ {{ goal.protein_goal|floatformat:0 }} g</small></div>
+  <div class="metric glass"><span>Karbonhidrat</span><strong data-count="{{ totals.carbs|floatformat:0 }}">0</strong><small>/ {{ goal.carb_goal|floatformat:0 }} g</small></div>
+  <div class="metric glass"><span>Yağ</span><strong data-count="{{ totals.fat|floatformat:0 }}">0</strong><small>/ {{ goal.fat_goal|floatformat:0 }} g</small></div>
+  <div class="metric glass"><span>Günlük Su</span><strong data-count="{{ water_total }}">0</strong><small>/ {{ goal.water_goal_ml }} ml</small></div>
+</section>
+<section class="dashboard-grid mt-4">
+  <div class="glass panel">
+    <h2>Su Takibi</h2>
+    <div class="progress premium"><div style="width: {{ water_percent }}%"></div></div>
+    <p class="muted">{{ water_total }} ml içildi, {{ water_remaining }} ml kaldı.</p>
+  </div>
+  <div class="glass panel streak-card">
+    <h2>Seri Sayacı</h2>
+    <div class="fire">🔥</div>
+    <strong>{{ streak.current_count }} Gün</strong>
+    <p class="muted">En uzun seri: {{ streak.longest_count }} gün</p>
+    <p class="daily-quote">{{ daily_motivation }}</p>
+  </div>
+  <div class="glass panel">
+    <h2>Makro Durumu</h2>
+    <canvas id="macroChart" data-protein="{{ totals.protein }}" data-carbs="{{ totals.carbs }}" data-fat="{{ totals.fat }}"></canvas>
+  </div>
+  <div class="glass panel">
+    <h2>Son Öğünler</h2>
+    <div class="list-soft">
+      {% for meal in recent_meals %}
+        <div><span>{{ meal.food_name }}</span><b>{{ meal.calories|floatformat:0 }} kcal</b></div>
+      {% empty %}<p class="muted">Henüz öğün eklenmedi.</p>{% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+const m = document.getElementById('macroChart');
+if (m) new Chart(m, {type:'doughnut', data:{labels:['Protein','Karbonhidrat','Yağ'], datasets:[{data:[m.dataset.protein,m.dataset.carbs,m.dataset.fat], backgroundColor:['#4ade80','#38bdf8','#f472b6']}]}});
+</script>
+{% endblock %}

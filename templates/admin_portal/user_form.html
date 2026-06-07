@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block page_title %}Kullanıcı Detayı{% endblock %}
+{% block content %}
+<section class="dashboard-grid">
+  <div class="glass panel">
+    <h2>Hesap ve Rol Bilgileri</h2>
+    <form method="post" class="form-grid two">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button class="btn-neon span-2">Kaydet</button>
+    </form>
+  </div>
+  <div class="glass panel">
+    <h2>Güvenlik</h2>
+    <p class="muted">Şifreler görüntülenmez ve düz metin olarak saklanmaz. Yeni şifre atarsan Django güvenli hash sistemiyle kaydeder.</p>
+    <div class="list-soft">
+      <div><span>Aktif Durumu</span><b>{% if object.is_active %}Aktif{% else %}Pasif{% endif %}</b></div>
+      <div><span>Staff Durumu</span><b>{% if object.is_staff %}Var{% else %}Yok{% endif %}</b></div>
+      <div><span>Superuser Durumu</span><b>{% if object.is_superuser %}Var{% else %}Yok{% endif %}</b></div>
+      <div><span>Kayıt Tarihi</span><b>{{ object.date_joined|date:"d.m.Y H:i" }}</b></div>
+      <div><span>Son Giriş</span><b>{% if object.last_login %}{{ object.last_login|date:"d.m.Y H:i" }}{% else %}-{% endif %}</b></div>
+    </div>
+  </div>
+</section>
+{% endblock %}

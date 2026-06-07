@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block page_title %}Raporlar{% endblock %}
+{% block content %}
+<section class="glass panel">
+  <form class="filter-row" method="get">
+    <select name="period"><option value="daily">Günlük</option><option value="weekly" selected>Haftalık</option><option value="monthly">Aylık</option></select>
+    <select name="meal_type"><option value="">Tüm Öğünler</option>{% for key,label in meal_types %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
+    <button class="btn-neon">Filtrele</button>
+    <a class="btn-ghost" href="{% url 'api-v1:reports_pdf' %}">PDF İndir</a>
+    <button class="btn-ghost" type="button" onclick="window.print()">Yazdır</button>
+  </form>
+  <canvas id="reportChart"></canvas>
+</section>
+{% endblock %}
+{% block scripts %}
+{{ report.by_day|json_script:"report-data" }}
+<script>
+const rows = JSON.parse(document.getElementById('report-data').textContent);
+new Chart(document.getElementById('reportChart'), {type:'line', data:{labels:rows.map(r=>r.date), datasets:[
+  {label:'Kalori', data:rows.map(r=>r.calories), borderColor:'#22d3ee', tension:.35},
+  {label:'Su', data:rows.map(r=>r.water), borderColor:'#a78bfa', tension:.35}
+]}});
+</script>
+{% endblock %}

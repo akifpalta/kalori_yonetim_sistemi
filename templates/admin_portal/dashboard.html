@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block page_title %}Yönetim Paneli{% endblock %}
+{% block content %}
+<section class="metric-grid">
+  <div class="metric glass"><span>Toplam Kullanıcı</span><strong>{{ total_users }}</strong></div>
+  <div class="metric glass"><span>Toplam Öğün Kaydı</span><strong>{{ total_meals }}</strong></div>
+  <div class="metric glass"><span>Toplam Su Kaydı</span><strong>{{ total_water }}</strong></div>
+</section>
+
+<section class="admin-actions glass panel mt-4">
+  <a class="btn-neon" href="{% url 'admin_users' %}">Kullanıcıları Yönet</a>
+  <a class="btn-ghost" href="{% url 'admin_meals' %}">Öğün Kayıtlarını Görüntüle</a>
+  <a class="btn-ghost" href="{% url 'admin_water' %}">Su Kayıtlarını Görüntüle</a>
+</section>
+
+<section class="dashboard-grid mt-4">
+  <div class="glass panel">
+    <h2>Son Kayıt Olan Kullanıcılar</h2>
+    <div class="list-soft">
+      {% for u in users %}
+        <div><span>{{ u.username }} - {{ u.email }}</span><a href="{% url 'admin_user_update' u.pk %}">Detay</a></div>
+      {% empty %}<p>Kullanıcı yok.</p>{% endfor %}
+    </div>
+  </div>
+  <div class="glass panel">
+    <h2>En Aktif Kullanıcılar</h2>
+    <div class="list-soft">
+      {% for u in active_users %}
+        <div><span>{{ u.username }}</span><b>{{ u.activity_score }} kayıt</b></div>
+      {% empty %}<p>Aktivite yok.</p>{% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

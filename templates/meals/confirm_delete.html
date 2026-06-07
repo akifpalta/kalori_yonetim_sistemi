@@ -1,0 +1,2 @@
+{% extends "base.html" %}
+{% block content %}<section class="glass panel"><h2>Öğün silinsin mi?</h2><form method="post">{% csrf_token %}<button class="btn-neon">Sil</button><a class="ms-3" href="{% url 'meals' %}">Vazgeç</a></form></section>{% endblock %}

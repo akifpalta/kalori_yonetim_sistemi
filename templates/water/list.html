@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block page_title %}Su Takibi{% endblock %}
+{% block content %}
+<section class="dashboard-grid" id="su-paneli" data-ajax-region="su-paneli">
+  <div class="glass panel compact-panel">
+    <h2>Bugünkü Su</h2>
+    <div class="progress premium tall"><div style="width: {{ percent }}%"></div></div>
+    <p>{{ today_total }} ml / {{ goal.water_goal_ml }} ml</p>
+    <p class="muted">{{ remaining }} ml kaldı.</p>
+    <form method="post" action="{% url 'water_add' %}" class="form-grid compact-form ajax-form" data-refresh-region="su-paneli">{% csrf_token %}{{ form.as_p }}<button class="btn-neon">Su Ekle</button></form>
+  </div>
+  <div class="glass panel" id="su-kayitlari">
+    <h2>Geçmiş</h2>
+    <div class="list-soft">{% for row in records %}<div><span>{{ row.created_at|date:"d.m.Y H:i" }}</span><b>{{ row.amount_ml }} ml</b></div>{% empty %}<p>Kayıt yok.</p>{% endfor %}</div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Kayıt{% endblock %}
+{% block content %}
+<section class="auth-card wide glass">
+  <div>
+    <p class="eyebrow">İlk kayıt</p>
+    <h1>Profilini oluştur</h1>
+    <p class="muted">BMR, kalori, makro ve su hedeflerin otomatik hesaplanır.</p>
+  </div>
+  <form method="post" class="form-grid two">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="btn-neon span-2" type="submit">Kayıt Ol</button>
+    <a class="span-2" href="{% url 'login' %}">Zaten hesabın var mı?</a>
+  </form>
+</section>
+{% endblock %}
