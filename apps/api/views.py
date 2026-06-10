@@ -9,6 +9,7 @@ from django.utils import timezone
 from reportlab.pdfgen import canvas
 from rest_framework import generics, permissions, status
 from rest_framework.decorators import api_view, permission_classes
+from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.accounts.models import DailyGoal
@@ -25,6 +26,7 @@ from apps.api.serializers import (
     StreakSerializer,
     UserBadgeSerializer,
     UserProfileSerializer,
+    UserSummarySerializer,
     WaterIntakeSerializer,
 )
 from apps.badges.models import Badge, UserBadge
@@ -42,14 +44,18 @@ def token_payload(user):
     return {"refresh": str(refresh), "access": str(refresh.access_token)}
 
 
+def auth_payload(user):
+    return {"user": UserSummarySerializer(user).data, "tokens": token_payload(user)}
+
+
 @api_view(["POST"])
 @permission_classes([permissions.AllowAny])
 def register(request):
     serializer = RegisterSerializer(data=request.data)
     if serializer.is_valid():
         user = serializer.save()
-        return api_response({"user": user.username, "tokens": token_payload(user)}, "Kayıt başarılı.", status.HTTP_201_CREATED)
-    return api_response(errors=serializer.errors, message="Kayıt başarısız.", status_code=status.HTTP_400_BAD_REQUEST)
+        return api_response(auth_payload(user), "Kayit basarili.", status.HTTP_201_CREATED)
+    return api_response(errors=serializer.errors, message="Kayit basarisiz.", status_code=status.HTTP_400_BAD_REQUEST)
 
 
 @api_view(["POST"])
@@ -59,8 +65,8 @@ def login(request):
     if serializer.is_valid():
         user = serializer.validated_data["user"]
         touch_streak(user, "login")
-        return api_response({"user": user.username, "tokens": token_payload(user)}, "Giriş başarılı.")
-    return api_response(errors=serializer.errors, message="Giriş başarısız.", status_code=status.HTTP_400_BAD_REQUEST)
+        return api_response(auth_payload(user), "Giris basarili.")
+    return api_response(errors=serializer.errors, message="Giris basarisiz.", status_code=status.HTTP_400_BAD_REQUEST)
 
 
 @api_view(["POST"])
@@ -111,20 +117,35 @@ def profile_update(request):
 @api_view(["GET"])
 def dashboard(request):
     context = dashboard_context(request.user)
+    calorie_goal = float(context["goal"].calorie_goal or 0)
+    water_goal = context["goal"].water_goal_ml
+    streak_data = StreakSerializer(context["streak"]).data
     return api_response({
+        "calories": {
+            "goal": calorie_goal,
+            "total": context["totals"]["calories"],
+            "remaining": context["remaining_calories"],
+            "percent": min(round((context["totals"]["calories"] / calorie_goal) * 100), 100) if calorie_goal else 0,
+        },
+        "water": {
+            "goal_ml": water_goal,
+            "total_ml": context["water_total"],
+            "remaining_ml": context["water_remaining"],
+            "percent": context["water_percent"],
+        },
+        "streak": streak_data,
         "goals": {
-            "calories": float(context["goal"].calorie_goal or 0),
+            "calories": calorie_goal,
             "protein": float(context["goal"].protein_goal or 0),
             "carbs": float(context["goal"].carb_goal or 0),
             "fat": float(context["goal"].fat_goal or 0),
-            "water": context["goal"].water_goal_ml,
+            "water": water_goal,
         },
         "totals": context["totals"],
         "remaining_calories": context["remaining_calories"],
         "water_total": context["water_total"],
         "water_remaining": context["water_remaining"],
         "water_percent": context["water_percent"],
-        "streak": StreakSerializer(context["streak"]).data,
         "recent_meals": MealSerializer(context["recent_meals"], many=True).data,
     })
 
@@ -158,9 +179,23 @@ class MealListCreate(generics.ListCreateAPIView):
         return api_response(errors=serializer.errors, message="Öğün oluşturulamadı.", status_code=400)
 
     def perform_create(self, serializer):
-        kayit_zamani = timezone.now()
-        meal = serializer.save(user=self.request.user, date=timezone.localdate(kayit_zamani))
-        touch_streak(self.request.user, "meal", meal.date)
+        create_meal(serializer, self.request.user)
+
+
+def create_meal(serializer, user):
+    kayit_zamani = timezone.now()
+    meal = serializer.save(user=user, date=timezone.localdate(kayit_zamani))
+    touch_streak(user, "meal", meal.date)
+    return meal
+
+
+class FoodAdd(APIView):
+    def post(self, request, *args, **kwargs):
+        serializer = MealSerializer(data=request.data)
+        if serializer.is_valid():
+            create_meal(serializer, request.user)
+            return api_response(serializer.data, "Food added.", status.HTTP_201_CREATED)
+        return api_response(errors=serializer.errors, message="Food could not be added.", status_code=status.HTTP_400_BAD_REQUEST)
 
 
 class MealDetail(generics.RetrieveUpdateDestroyAPIView):
@@ -202,13 +237,27 @@ class WaterListCreate(generics.ListCreateAPIView):
         return api_response(errors=serializer.errors, message="Su kaydı oluşturulamadı.", status_code=400)
 
     def perform_create(self, serializer):
-        kayit_zamani = timezone.now()
-        water = serializer.save(user=self.request.user, date=timezone.localdate(kayit_zamani))
-        goal, _ = DailyGoal.objects.get_or_create(user=self.request.user)
-        total = WaterIntake.objects.filter(user=self.request.user, date=water.date).aggregate(total=Sum("amount_ml"))["total"] or 0
-        if goal.water_goal_ml and total >= goal.water_goal_ml:
-            touch_streak(self.request.user, "water_goal", water.date)
-            award_badge(self.request.user, "water_champion")
+        create_water_intake(serializer, self.request.user)
+
+
+def create_water_intake(serializer, user):
+    kayit_zamani = timezone.now()
+    water = serializer.save(user=user, date=timezone.localdate(kayit_zamani))
+    goal, _ = DailyGoal.objects.get_or_create(user=user)
+    total = WaterIntake.objects.filter(user=user, date=water.date).aggregate(total=Sum("amount_ml"))["total"] or 0
+    if goal.water_goal_ml and total >= goal.water_goal_ml:
+        touch_streak(user, "water_goal", water.date)
+        award_badge(user, "water_champion")
+    return water
+
+
+class WaterAdd(APIView):
+    def post(self, request, *args, **kwargs):
+        serializer = WaterIntakeSerializer(data=request.data)
+        if serializer.is_valid():
+            create_water_intake(serializer, request.user)
+            return api_response(serializer.data, "Water added.", status.HTTP_201_CREATED)
+        return api_response(errors=serializer.errors, message="Water could not be added.", status_code=status.HTTP_400_BAD_REQUEST)
 
 
 @api_view(["GET"])

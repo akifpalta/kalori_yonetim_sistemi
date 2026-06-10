@@ -1,6 +1,7 @@
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
+from django.db import transaction
 from rest_framework import serializers
 
 from apps.accounts.models import DailyGoal, UserProfile
@@ -52,6 +53,12 @@ class RegisterSerializer(serializers.Serializer):
             raise serializers.ValidationError("Bu kullanıcı adı zaten kullanılıyor.")
         return value
 
+    def validate_email(self, value):
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError("Bu email adresi zaten kullaniliyor.")
+        return value
+
+    @transaction.atomic
     def create(self, validated_data):
         profile_fields = {key: validated_data.pop(key) for key in ["full_name", "age", "gender", "height_cm", "weight_kg", "target_weight_kg", "wake_time", "sleep_time", "activity_level", "goal"]}
         user = User.objects.create_user(username=validated_data["username"], email=validated_data["email"], password=validated_data["password"])
@@ -73,6 +80,8 @@ class LoginSerializer(serializers.Serializer):
         user = authenticate(username=attrs["username"], password=attrs["password"])
         if not user:
             raise serializers.ValidationError("Geçersiz kullanıcı bilgileri.")
+        if not user.is_active:
+            raise serializers.ValidationError("Kullanici hesabi pasif.")
         attrs["user"] = user
         return attrs
 
@@ -83,7 +92,12 @@ class ChangePasswordSerializer(serializers.Serializer):
 
 
 class MealSerializer(serializers.ModelSerializer):
+    meal_type = serializers.ChoiceField(choices=Meal.MEAL_TYPES, default="snack")
     meal_type_display = serializers.CharField(source="get_meal_type_display", read_only=True)
+    calories = serializers.DecimalField(max_digits=8, decimal_places=2, min_value=0)
+    protein = serializers.DecimalField(max_digits=8, decimal_places=2, min_value=0, required=False)
+    carbs = serializers.DecimalField(max_digits=8, decimal_places=2, min_value=0, required=False)
+    fat = serializers.DecimalField(max_digits=8, decimal_places=2, min_value=0, required=False)
 
     class Meta:
         model = Meal
@@ -92,10 +106,26 @@ class MealSerializer(serializers.ModelSerializer):
 
 
 class WaterIntakeSerializer(serializers.ModelSerializer):
+    amount_ml = serializers.IntegerField(min_value=1, max_value=10000)
+
     class Meta:
         model = WaterIntake
         fields = ["id", "amount_ml", "date", "created_at"]
         read_only_fields = ["date", "created_at"]
+
+
+class UserSummarySerializer(serializers.ModelSerializer):
+    full_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = ["id", "username", "email", "first_name", "last_name", "full_name"]
+
+    def get_full_name(self, user):
+        profile = getattr(user, "profile", None)
+        if profile and profile.full_name:
+            return profile.full_name
+        return user.get_full_name()
 
 
 class DailyGoalSerializer(serializers.ModelSerializer):
